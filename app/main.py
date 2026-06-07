@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+import subprocess
 # from dotenv import load_dotenv
 
 from openai import OpenAI
@@ -51,6 +52,25 @@ Tools = {
             }
         }
         }
+        ,
+
+    "Bash": {
+        "type": "function",
+        "function": {
+            "name": "Bash",
+            "description": "Execute a shell command",
+            "parameters": {
+            "type": "object",
+            "required": ["command"],
+            "properties": {
+                "command": {
+                "type": "string",
+                "description": "The command to execute"
+                }
+            }
+            }
+        }
+        }    
 }
 
 
@@ -79,6 +99,32 @@ def write_file(messages, args, id):
         }
         messages.append(response)
 
+def bash(messages, args, id):
+    command_args = json.loads(args)
+    command = command_args["command"]
+    
+    results =  subprocess.run(
+        command,
+        shell=True,
+        text=True,
+        capture_output=True,
+    ) 
+    response = {
+        "role": "tool",
+        "tool_call_id": id,
+        "content":  "",
+        }  
+     
+
+    if results.stdout:
+        response["content"] = results.stdout
+
+    if results.stderr:
+        response["content"] = results.stderr
+
+    messages.append(response)        
+
+
 
 
 def main():
@@ -101,7 +147,7 @@ def main():
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
             messages = messages,
-            tools = [Tools["Read"], Tools["Write"]]
+            tools = [Tools["Read"], Tools["Write"], Tools["Bash"]]
         )
 
         messages.append(chat.choices[0].message)
@@ -121,7 +167,9 @@ def main():
             if call_type == "Read":
                 read_file(messages,call.function.arguments,call.id)
             elif call_type == "Write":
-                write_file(messages,call.function.arguments,call.id)    
+                write_file(messages,call.function.arguments,call.id)  
+            elif call_type == "Bash":
+                bash(messages, call.function.arguments,call.id)      
 
                     
 
