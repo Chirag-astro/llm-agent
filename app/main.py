@@ -101,7 +101,7 @@ def main():
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
             messages = messages,
-            tools = [Tools["Read"]]
+            tools = [Tools["Read"], Tools["Write"]]
         )
 
         messages.append(chat.choices[0].message)
