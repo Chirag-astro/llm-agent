@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 # from dotenv import load_dotenv
 
 from openai import OpenAI
@@ -48,6 +49,18 @@ def main():
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
+    
+    calls = chat.choices[0].message.tool_calls
+
+    if calls:
+        call_type = calls[0].function.name
+        if call_type == "Read":
+            file_args = json.loads(calls[0].function.arguments)
+            file_path = file_args["file_path"]
+            with open(file_path, "r") as f:
+                content = f.read();
+                print(content)
+                
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
