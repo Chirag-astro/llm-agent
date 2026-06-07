@@ -28,8 +28,58 @@ Tools = {
                 "required": ["file_path"]
             }
         }
-    }
+    },
+
+    "Write": {
+        "type": "function",
+        "function": {
+            "name": "Write",
+            "description": "Write content to a file",
+            "parameters": {
+            "type": "object",
+            "required": ["file_path", "content"],
+            "properties": {
+                "file_path": {
+                "type": "string",
+                "description": "The path of the file to write to"
+                },
+                "content": {
+                "type": "string",
+                "description": "The content to write to the file"
+                }
+            }
+            }
+        }
+        }
 }
+
+
+def read_file(messages,args, id):
+    file_args = json.loads(args)
+    file_path = file_args["file_path"]
+    with open(file_path, "r") as f:
+        content = f.read()
+        response = {
+            "role": "tool",
+            "tool_call_id": id,
+            "content":  content
+        }
+        messages.append(response)
+
+def write_file(messages, args, id):
+    file_args =  json.loads(args)
+    file_path = file_args["file_path"]
+    content = file_args["content"]
+    with open(file_path, "w") as f:
+        f.write(content)
+        response = {
+            "role": "tool",
+            "tool_call_id": id,
+            "content":  content
+        }
+        messages.append(response)
+
+
 
 def main():
 
@@ -69,16 +119,9 @@ def main():
         for call in calls:
             call_type = call.function.name
             if call_type == "Read":
-                file_args = json.loads(call.function.arguments)
-                file_path = file_args["file_path"]
-                with open(file_path, "r") as f:
-                    content = f.read();
-                    response = {
-                        "role" : "tool",
-                        "tool_call_id" : call.id,
-                        "content" :  content
-                    }
-                    messages.append(response)    
+                read_file(messages,call.function.arguments,call.id)
+            elif call_type == "Write":
+                write_file(messages,call.function.arguments,call.id)    
 
                     
 
