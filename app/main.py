@@ -32,6 +32,8 @@ Tools = {
 }
 
 def main():
+
+    
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
     args = p.parse_args()
@@ -41,33 +43,51 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools = [Tools["Read"]]
-    )
+    messages = [{"role":"user", "content":args.p}]
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
-    
-    calls = chat.choices[0].message.tool_calls
+    while True: 
 
-    if calls:
-        call_type = calls[0].function.name
-        if call_type == "Read":
-            file_args = json.loads(calls[0].function.arguments)
-            file_path = file_args["file_path"]
-            with open(file_path, "r") as f:
-                content = f.read();
-                print(content)
-                
 
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages = messages,
+            tools = [Tools["Read"]]
+        )
 
-    # TODO: Uncomment the following line to pass the first stage
-    if chat.choices[0].message.content:
-        print(chat.choices[0].message.content)
+        messages.append(chat.choices[0].message)
+
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+        
+        calls = chat.choices[0].message.tool_calls
+
+        if not calls:
+            if chat.choices[0].message.content:
+                print(chat.choices[0].message.content)
+                exit
+
+        for call in calls:
+            call_type = call.function.name
+            if call_type == "Read":
+                file_args = json.loads(call.function.arguments)
+                file_path = file_args["file_path"]
+                with open(file_path, "r") as f:
+                    content = f.read();
+                    response = {
+                        "role" : "tool",
+                        "tool_call_id" : call.id,
+                        "content" :  content
+                    }
+                    messages.append(response)    
+
+                    
+
+        # You can use print statements as follows for debugging, they'll be visible when running tests.
+        # print("Logs from your program will appear here!", file=sys.stderr)
+
+        # TODO: Uncomment the following line to pass the first stage
+        # if chat.choices[0].message.content:
+        #     print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":
