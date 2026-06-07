@@ -64,7 +64,7 @@ def main():
         if not calls:
             if chat.choices[0].message.content:
                 print(chat.choices[0].message.content)
-                exit
+            exit()
 
         for call in calls:
             call_type = call.function.name
